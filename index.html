@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guess the soccer player</title>
+<meta name="claude:search" content="A soccer trivia game where you guess a famous footballer from clues that unlock one at a time. Type a name, get it right with fewer clues for more points, and play ten-player rounds. Looks like a floodlit grass pitch with a scoreboard. Similar to football quiz and who-am-I guessing games.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--grass:light-dark(#137a43,#0b4a29);--grass2:light-dark(#178a4c,#0e5531);--chalk:#f4fbf6;--ink:#10251a;--card:light-dark(#ffffff,#13221a);--cardink:light-dark(#10251a,#e7f3ec);--muted:light-dark(#5b6f63,#9db5a7);--accent:#ffd23f;--red:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:repeating-linear-gradient(90deg,var(--grass) 0 80px,var(--grass2) 80px 160px);color:var(--chalk);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.big{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.5px;line-height:1.05;margin:0}
+button{font:700 16px Barlow,sans-serif;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{max-width:960px;margin:0 auto;padding:22px 16px 8px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(32px,6vw,48px);text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.board{display:flex;gap:6px;background:#0a0f0c;border:3px solid #2b3a31;border-radius:12px;padding:6px}
+.cell{background:#141c17;border-radius:7px;padding:4px 12px;text-align:center;min-width:72px}
+.cell b{display:block;font:400 26px Anton,sans-serif;color:var(--accent);line-height:1.1}
+.cell span{font-size:13px;color:#a9bdb1}
+</style>
+<header>
+  <h1>Guess the soccer player</h1>
+  <div class="board" aria-live="polite">
+    <div class="cell"><b id="round">1/10</b><span>Player</span></div>
+    <div class="cell"><b id="score">0</b><span>Score</span></div>
+    <div class="cell"><b id="best">–</b><span>Best</span></div>
+  </div>
+</header>
+
+<style>
+main{max-width:960px;margin:0 auto;padding:8px 16px 40px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+.pitch{position:relative;border:3px solid rgba(255,255,255,.85);border-radius:14px;aspect-ratio:3/4;overflow:hidden;background:radial-gradient(circle at 50% 18%,rgba(255,255,255,.22),transparent 60%)}
+@media(max-width:760px){.pitch{aspect-ratio:auto;height:250px}}
+.pitch::before{content:"";position:absolute;left:50%;top:58%;width:130px;height:130px;border:3px solid rgba(255,255,255,.7);border-radius:50%;transform:translate(-50%,-50%)}
+.pitch::after{content:"";position:absolute;left:0;right:0;top:58%;border-top:3px solid rgba(255,255,255,.7)}
+.pitch svg{position:absolute;left:50%;bottom:6%;height:84%;transform:translateX(-50%);z-index:1;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+.pts{position:absolute;top:12px;left:12px;z-index:2;background:var(--accent);color:#1c1500;font:400 20px Anton,sans-serif;border-radius:8px;padding:2px 10px}
+.reveal{position:absolute;left:10px;right:10px;bottom:12px;z-index:2;background:rgba(10,15,12,.88);border-radius:10px;padding:10px 12px;text-align:center;display:none}
+.reveal.on{display:block}
+.reveal .big{font-size:28px;color:var(--accent)}
+</style>
+<main>
+  <section>
+    <div class="pitch">
+      <div class="pts" id="pts">6 pts</div>
+      <svg viewBox="0 0 120 200" aria-hidden="true">
+        <g fill="#0a120d">
+          <circle cx="60" cy="28" r="17"/>
+          <path d="M28 52 Q60 40 92 52 L110 88 L96 96 L86 74 L84 120 L36 120 L34 74 L24 96 L10 88 Z"/>
+          <path d="M38 118 L82 118 L84 140 L64 140 L60 128 L56 140 L36 140 Z"/>
+          <path d="M40 138 L56 138 L52 186 L40 186 Z"/>
+          <path d="M64 138 L80 138 L86 176 L74 180 Z"/>
+          <path d="M34 184 L56 184 L56 194 L30 194 Z"/>
+          <circle cx="96" cy="186" r="11"/>
+        </g>
+        <text x="60" y="98" text-anchor="middle" font-family="Anton,Impact" font-size="36" fill="#ffd23f">?</text>
+      </svg>
+      <div class="reveal" id="reveal"><div class="big" id="answer"></div><div id="verdict"></div></div>
+    </div>
+  </section>
+
+<style>
+.panel{background:var(--card);color:var(--cardink);border-radius:14px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.panel h2{font-size:24px;margin-bottom:10px}
+ol{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
+li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:10px;background:light-dark(#eef6f1,#1b2e23)}
+li .n{font:400 18px Anton,sans-serif;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--grass);color:#fff}
+li.locked{opacity:.5}
+li.locked .n{background:light-dark(#b9c9bf,#3b5245)}
+li small{display:block;color:var(--muted);font-size:13px;font-weight:600}
+li.new{animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.97);background:var(--accent)}}
+.guess{position:relative;display:flex;gap:8px;flex-wrap:wrap}
+.guess input{flex:1 1 220px;font:16px Barlow,sans-serif;min-height:48px;padding:0 14px;border-radius:10px;border:2px solid light-dark(#c9d8cf,#2f4639);background:light-dark(#fff,#0f1a14);color:var(--cardink)}
+.guess.shake input{animation:shake .35s;border-color:var(--red)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.go{background:var(--grass);color:#fff}
+.skip{background:transparent;color:var(--muted);border:2px solid light-dark(#c9d8cf,#2f4639)}
+.next{background:var(--accent);color:#1c1500;width:100%;font-size:18px;display:none}
+.next.on{display:block}
+#sugg{position:absolute;left:0;right:0;top:52px;z-index:5;margin:0;padding:4px;list-style:none;background:var(--card);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.25);display:none;max-height:240px;overflow:auto}
+#sugg.on{display:block}
+#sugg li{display:block;background:none;padding:10px 12px;cursor:pointer}
+#sugg li[aria-selected=true],#sugg li:hover{background:light-dark(#e3f1e8,#1f3529)}
+.wrong{margin:10px 0 0;color:var(--muted);font-size:14px;min-height:21px}
+</style>
+  <section class="panel">
+    <h2>Who am I?</h2>
+    <ol id="clues"></ol>
+    <form class="guess" id="form" autocomplete="off">
+      <input id="input" placeholder="Type a player's name…" aria-label="Your guess" role="combobox" aria-autocomplete="list" aria-controls="sugg" aria-expanded="false">
+      <button class="go" type="submit">Guess</button>
+      <button class="skip" type="button" id="skip">Next clue</button>
+      <ul id="sugg" role="listbox"></ul>
+    </form>
+    <p class="wrong" id="wrong"></p>
+    <button class="next" id="next">Next player →</button>
+  </section>
+</main>
+
+<style>
+.over{position:fixed;inset:0;background:rgba(5,12,8,.75);display:none;place-items:center;padding:16px;z-index:10}
+.over.on{display:grid}
+.over .panel{max-width:420px;width:100%;text-align:center}
+.over .big{font-size:64px;color:var(--grass)}
+.over p{margin:6px 0 16px}
+footer{text-align:center;font-size:13px;color:rgba(255,255,255,.8);padding:0 16px 24px}
+</style>
+<div class="over" id="over" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+  <div class="panel">
+    <h2 id="overTitle">Full time!</h2>
+    <div class="big" id="final">0</div>
+    <p id="finalMsg"></p>
+    <button class="go" id="again">Play again</button>
+  </div>
+</div>
+<footer>10 players per game · 6 points if you get it from the first clue, 1 point on the last · 33 players, legends and current stars</footer>
+
+<script>
+{
+const P=[
+["Lionel Messi","Forward",1987,"Argentina",["Barcelona","Paris Saint-Germain","Inter Miami"],"Spent more than 20 years at one club before leaving in 2021","Has won a record eight Ballon d'Or awards and the 2022 World Cup",["messi","leo messi"]],
+["Cristiano Ronaldo","Forward",1985,"Portugal",["Sporting CP","Manchester United","Real Madrid","Juventus","Al Nassr"],"First man to score at five different World Cups","Five-time Ballon d'Or winner, famous for the number 7 and his 'Siuuu' celebration",["ronaldo","cr7","cristiano"]],
+["Kylian Mbappé","Forward",1998,"France",["Monaco","Paris Saint-Germain","Real Madrid"],"Scored a hat-trick in a World Cup final and still lost","Won the World Cup as a 19-year-old in 2018",["mbappe"]],
+["Erling Haaland","Striker",2000,"Norway",["Molde","RB Salzburg","Borussia Dortmund","Manchester City"],"Was born in Leeds, England, while his father played there","Scored a record 36 goals in his first Premier League season",["haaland"]],
+["Mohamed Salah","Winger",1992,"Egypt",["Al Mokawloon","Basel","Chelsea","Fiorentina","Roma","Liverpool"],"Barely played at Chelsea, then became a legend at another English club","Known at Anfield as the 'Egyptian King'",["salah","mo salah"]],
+["Kevin De Bruyne","Midfielder",1991,"Belgium",["Genk","Chelsea","Wolfsburg","Manchester City","Napoli"],"Was named Bundesliga Player of the Year before moving to England","Spent ten seasons as Manchester City's playmaker in the number 17",["de bruyne","kdb"]],
+["Luka Modrić","Midfielder",1985,"Croatia",["Dinamo Zagreb","Tottenham","Real Madrid","AC Milan"],"Grew up as a refugee during the war in his home country","Broke the Messi–Ronaldo Ballon d'Or streak in 2018",["modric"]],
+["Zinedine Zidane","Midfielder",1972,"France",["Cannes","Bordeaux","Juventus","Real Madrid"],"Later coached a team to three Champions League titles in a row","Headed twice in the 1998 World Cup final and was sent off in the 2006 final",["zidane","zizou"]],
+["Ronaldinho","Attacking midfielder",1980,"Brazil",["Grêmio","Paris Saint-Germain","Barcelona","AC Milan","Flamengo"],"Got a standing ovation from Real Madrid fans after starring for their rivals in 2005","2005 Ballon d'Or winner, known for his big smile and no-look tricks",["dinho"]],
+["Thierry Henry","Forward",1977,"France",["Monaco","Juventus","Arsenal","Barcelona","New York Red Bulls"],"Was turned from a winger into a striker by Arsène Wenger","Arsenal's all-time top scorer and one of the 2003–04 'Invincibles'",["henry","titi"]],
+["Robert Lewandowski","Striker",1988,"Poland",["Lech Poznań","Borussia Dortmund","Bayern Munich","Barcelona"],"Once scored five goals in nine minutes after coming off the bench","Broke Gerd Müller's record with 41 Bundesliga goals in one season",["lewandowski","lewy"]],
+["Virgil van Dijk","Defender",1991,"Netherlands",["Groningen","Celtic","Southampton","Liverpool"],"Washed dishes in a restaurant as a teenager","Became the world's most expensive defender when he joined Liverpool in 2018",["van dijk","vvd"]],
+["Jude Bellingham","Midfielder",2003,"England",["Birmingham City","Borussia Dortmund","Real Madrid"],"His first club retired his number 22 shirt when he was 17","Saved England with a stoppage-time bicycle kick at Euro 2024",["bellingham"]],
+["Neymar","Forward",1992,"Brazil",["Santos","Barcelona","Paris Saint-Germain","Al Hilal"],"Moved for a world-record €222 million fee in 2017","Passed Pelé to become Brazil's all-time top scorer",["neymar jr"]],
+["Andrés Iniesta","Midfielder",1984,"Spain",["Barcelona","Vissel Kobe","Emirates Club"],"Joined his club's academy at 12 and stayed 22 years","Scored the winning goal in the 2010 World Cup final",["iniesta"]],
+["Gianluigi Buffon","Goalkeeper",1978,"Italy",["Parma","Juventus","Paris Saint-Germain"],"Became the world's most expensive goalkeeper in 2001","2006 World Cup winner who kept playing until he was 45",["buffon","gigi buffon"]],
+["Manuel Neuer","Goalkeeper",1986,"Germany",["Schalke 04","Bayern Munich"],"Made the 'sweeper-keeper' style famous","Won the 2014 World Cup and the tournament's Golden Glove",["neuer"]],
+["Harry Kane","Striker",1993,"England",["Tottenham","Bayern Munich"],"Was loaned out to four clubs, including Leyton Orient and Millwall","England's all-time record goalscorer",["kane"]],
+["Lamine Yamal","Winger",2007,"Spain",["Barcelona"],"As a baby, was photographed being bathed by a teenage Lionel Messi","Became the youngest scorer in European Championship history at Euro 2024",["yamal"]],
+["Vinícius Júnior","Winger",2000,"Brazil",["Flamengo","Real Madrid"],"Scored in the 2022 and 2024 Champions League finals","Won FIFA's The Best Men's Player award in 2024",["vinicius","vini","vini jr","vinicius jr"]],
+["Son Heung-min","Forward",1992,"South Korea",["Hamburg","Bayer Leverkusen","Tottenham","LAFC"],"Won the 2020 Puskás Award for a solo run from his own half","Shared the 2021–22 Premier League Golden Boot",["son","sonny","heung-min son"]],
+["Pelé","Forward",1940,"Brazil",["Santos","New York Cosmos"],"Scored in a World Cup final at age 17","The only player to win three World Cups",["pele"]],
+["Diego Maradona","Attacking midfielder",1960,"Argentina",["Argentinos Juniors","Boca Juniors","Barcelona","Napoli","Sevilla"],"Led Napoli to their first two Serie A titles","Scored the 'Hand of God' and the 'Goal of the Century' in the same 1986 match",["maradona","diego"]],
+["Johan Cruyff","Forward",1947,"Netherlands",["Ajax","Barcelona","Feyenoord"],"A turn he did at the 1974 World Cup is named after him","Three-time Ballon d'Or winner who later built Barcelona's 'Dream Team' as coach",["cruyff","johan cruijff"]],
+["Didier Drogba","Striker",1978,"Ivory Coast",["Guingamp","Marseille","Chelsea","Galatasaray"],"His televised plea in 2005 helped bring a pause in his country's civil war","Scored the late equaliser and winning penalty in the 2012 Champions League final",["drogba"]],
+["Sergio Ramos","Defender",1986,"Spain",["Sevilla","Real Madrid","Paris Saint-Germain","Monterrey"],"Holds the record for the most red cards in La Liga history","Scored a stoppage-time header to equalise in the 2014 Champions League final",["ramos"]],
+["Ronaldo Nazário","Striker",1976,"Brazil",["Cruzeiro","PSV","Barcelona","Inter Milan","Real Madrid","AC Milan"],"Scored eight goals at the 2002 World Cup, including both in the final","Nicknamed 'O Fenômeno', a two-time Ballon d'Or winner",["r9","ronaldo nazario","ronaldo phenomenon","o fenomeno"]],
+["Wayne Rooney","Forward",1985,"England",["Everton","Manchester United","DC United","Derby County"],"Announced himself at 16 with a last-minute winner against Arsenal","Manchester United's all-time top scorer",["rooney"]],
+["Steven Gerrard","Midfielder",1980,"England",["Liverpool","LA Galaxy"],"Spent 17 seasons at his boyhood club before finishing in Los Angeles","Captained the comeback from 3–0 down in the 2005 Champions League final in Istanbul",["gerrard","stevie g"]],
+["Rodri","Midfielder",1996,"Spain",["Villarreal","Atlético Madrid","Manchester City"],"Studied for a business degree while playing in La Liga","Won the 2024 Ballon d'Or",["rodrigo hernandez"]],
+["Paolo Maldini","Defender",1968,"Italy",["AC Milan"],"Played 25 seasons for one club, which retired his number 3","Won five European Cups and Champions Leagues with the same club",["maldini"]],
+["Alexia Putellas","Midfielder",1994,"Spain",["Espanyol","Levante","Barcelona"],"Played for both of her city's rival clubs","Won the Ballon d'Or Féminin in 2021 and 2022",["putellas","alexia"]],
+["Marta","Forward",1986,"Brazil",["Vasco da Gama","Umeå IK","Santos","Orlando Pride"],"Was FIFA World Player of the Year five years in a row","Has scored more World Cup goals than any player, man or woman",["marta vieira","marta da silva"]],
+["Megan Rapinoe","Winger",1985,"United States",["Chicago Red Stars","Lyon","Seattle Reign"],"Famous for her arms-wide goal celebration","Won the Golden Ball and Golden Boot at the 2019 World Cup",["rapinoe","pinoe"]],
+["Sam Kerr","Striker",1993,"Australia",["Perth Glory","Chicago Red Stars","Chelsea"],"Known for celebrating goals with a backflip","Australia's all-time top goalscorer",["kerr","samantha kerr"]]
+];
+
+const $=id=>document.getElementById(id);
+const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g,"").trim();
+const names=P.map(p=>p[0]).sort((a,b)=>a.localeCompare(b));
+const ROUNDS=10;
+let order=[],r=0,score=0,shown=1,done=false,sel=-1,wrongs=[];
+let best=null;try{best=localStorage.getItem("gsp-best")}catch(e){}
+if(best!==null)$("best").textContent=best;
+
+function clues(p){
+  return [
+    ["Position and age",p[1]+", born in "+p[2]],
+    ["Nationality",p[3]],
+    ["Fun fact",p[5]],
+    ["Clubs played for",p[4].join(" · ")],
+    ["Big clue",p[6]],
+    ["Initials",initials(p)]
+  ];
+}
+function initials(p){const w=p[0].split(" ");return w.map(x=>x[0]+".").join(" ")+" · "+w.length+(w.length>1?" names":" name")}
+
+function start(){
+  order=[...P.keys()].sort(()=>Math.random()-.5).slice(0,ROUNDS);
+  r=0;score=0;$("over").classList.remove("on");load();
+}
+function load(){
+  shown=1;done=false;wrongs=[];
+  $("round").textContent=(r+1)+"/"+ROUNDS;$("score").textContent=score;
+  $("reveal").classList.remove("on");$("next").classList.remove("on");
+  $("form").style.display="";$("form").classList.remove("shake");$("wrong").textContent="";$("input").value="";
+  draw();$("input").focus({preventScroll:true});
+}
+function draw(fresh){
+  const p=P[order[r]],c=clues(p);
+  $("clues").innerHTML=c.map((x,i)=>i<shown||done
+    ?`<li class="${i==shown-1&&fresh?"new":""}"><span class="n">${i+1}</span><div><small>${x[0]}</small>${x[1]}</div></li>`
+    :`<li class="locked"><span class="n">${i+1}</span><div><small>Clue ${i+1}</small>Locked</div></li>`).join("");
+  $("pts").textContent=done?"":(7-shown)+(7-shown==1?" pt":" pts");
+  $("pts").style.display=done?"none":"";
+}
+function more(){
+  if(shown<6){shown++;draw(true)}else finish(false);
+}
+function guess(v){
+  if(done||!v.trim())return;
+  const p=P[order[r]],g=norm(v);
+  if(g==norm(p[0])||p[7].some(a=>norm(a)==g)){finish(true);return}
+  wrongs.push(v.trim());
+  $("wrong").textContent="Not it: "+wrongs.join(", ");
+  const f=$("form");f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake");
+  $("input").value="";hide();more();
+}
+function finish(win){
+  done=true;const pts=win?7-shown:0;score+=pts;
+  $("score").textContent=score;
+  $("answer").textContent=P[order[r]][0];
+  $("verdict").textContent=win?"Correct! +"+pts+(pts==1?" point":" points"):"Out of clues, 0 points";
+  $("reveal").classList.add("on");$("form").style.display="none";hide();
+  $("next").textContent=r==ROUNDS-1?"See final score →":"Next player →";
+  $("next").classList.add("on");$("next").focus({preventScroll:true});draw();
+}
+function next(){
+  if(r<ROUNDS-1){r++;load();return}
+  $("final").textContent=score+" / "+ROUNDS*6;
+  const pct=score/(ROUNDS*6);
+  let msg=pct>=.75?"World class. You know your football.":pct>=.5?"Solid performance. Starting eleven material.":pct>=.25?"Decent shift. A few more games and you'll be a pro.":"Tough match. Try again!";
+  if(score>0&&(best===null||score>+best)){best=score;try{localStorage.setItem("gsp-best",score)}catch(e){};$("best").textContent=score;msg="New best score! "+msg}
+  $("finalMsg").textContent=msg;$("over").classList.add("on");$("again").focus();
+}
+
+// autocomplete
+function hide(){$("sugg").classList.remove("on");$("input").setAttribute("aria-expanded","false");sel=-1}
+function suggest(){
+  const q=norm($("input").value);
+  if(q.length<2){hide();return}
+  const m=names.filter(n=>norm(n).split(" ").some(w=>w.startsWith(q))||norm(n).startsWith(q)).slice(0,6);
+  if(!m.length){hide();return}
+  sel=-1;
+  $("sugg").innerHTML=m.map((n,i)=>`<li role="option" id="s${i}" aria-selected="false">${n}</li>`).join("");
+  $("sugg").classList.add("on");$("input").setAttribute("aria-expanded","true");
+}
+function mark(){[...$("sugg").children].forEach((li,i)=>li.setAttribute("aria-selected",i==sel))}
+
+$("input").addEventListener("input",suggest);
+$("input").addEventListener("keydown",e=>{
+  const items=$("sugg").children,open=$("sugg").classList.contains("on");
+  if(e.key=="ArrowDown"&&open){e.preventDefault();sel=(sel+1)%items.length;mark()}
+  else if(e.key=="ArrowUp"&&open){e.preventDefault();sel=(sel-1+items.length)%items.length;mark()}
+  else if(e.key=="Enter"&&open&&sel>=0){e.preventDefault();guess(items[sel].textContent)}
+  else if(e.key=="Escape")hide();
+});
+$("sugg").addEventListener("mousedown",e=>{if(e.target.tagName=="LI"){e.preventDefault();guess(e.target.textContent)}});
+$("form").addEventListener("submit",e=>{e.preventDefault();guess($("input").value)});
+$("skip").addEventListener("click",()=>{hide();more()});
+$("next").addEventListener("click",next);
+$("again").addEventListener("click",start);
+document.addEventListener("click",e=>{if(!$("form").contains(e.target))hide()});
+
+start();
+}
+</script>
+</body>
+</html>
