@@ -54,7 +54,7 @@ main{max-width:960px;margin:0 auto;padding:8px 16px 40px;display:grid;grid-templ
 <main>
   <section>
     <div class="pitch">
-      <div class="pts" id="pts">7 pts</div>
+      <div class="pts" id="pts">6 pts</div>
       <svg viewBox="0 0 120 200" aria-hidden="true">
         <g fill="#0a120d">
           <circle cx="60" cy="28" r="17"/>
@@ -126,7 +126,7 @@ footer{text-align:center;font-size:13px;color:rgba(255,255,255,.8);padding:0 16p
     <button class="go" id="again">Play again</button>
   </div>
 </div>
-<footer>10 players per game · 7 points if you get it from the first clue, 1 point on the last · 35 players, legends and current stars · clubs as of December 2026</footer>
+<footer>10 players per game · 6 points if you get it from the first clue, 1 point on the last · 35 players, legends and current stars · clubs as of December 2026</footer>
 
 <script>
 {
@@ -173,7 +173,7 @@ const P=[
 const $=id=>document.getElementById(id);
 const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g,"").trim();
 const names=P.map(p=>p[0]).sort((a,b)=>a.localeCompare(b));
-const ROUNDS=10,CLUES=7;
+const ROUNDS=10,CLUES=6;
 let order=[],r=0,score=0,shown=1,done=false,sel=-1,wrongs=[];
 let best=null;try{best=localStorage.getItem("gsp-best")}catch(e){}
 if(best!==null)$("best").textContent=best;
@@ -181,9 +181,8 @@ if(best!==null)$("best").textContent=best;
 function clues(p){
   return [
     ["Position and age",p[1]+", born in "+p[2]],
-    ["Country",p[3]],
+    ["Country and current club",p[3]+" · "+p[5]],
     ["Fun fact",p[6]],
-    ["Current club",p[5]],
     ["Former clubs",p[4]?p[4].join(" · "):"None. They have only ever played for one club"],
     ["Big clue",p[7]],
     ["Initials",initials(p)]
